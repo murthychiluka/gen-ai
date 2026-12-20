@@ -257,4 +257,167 @@ Keep these commands handy for future reference.
 | Find Python | `which python` |
 | Check Python executable | `python -c "import sys; print(sys.executable)"` |
 | Check environment | `echo $VIRTUAL_ENV` |
-| Check
+| Check MCP package | `uv pip show --python /f/genai/.venv/Scripts/python.exe mcp` |
+| Install MCP | `uv pip install --python /f/genai/.venv/Scripts/python.exe "mcp[cli]<2"` |
+| Test FastMCP | `/f/genai/.venv/Scripts/python.exe -c "from mcp.server.fastmcp import FastMCP; print('OK')"` |
+
+**Note:** For Python commands, use the explicit interpreter path if the terminal is not correctly activated.
+
+---
+
+## 8. Current MCP Architecture
+
+The current project contains two main components.
+
+### MCP Server
+
+File:
+
+```text
+mcp_server.py
+```
+
+Framework:
+
+```text
+FastMCP
+```
+
+Transport:
+
+```text
+Streamable HTTP
+```
+
+Port:
+
+```text
+8000
+```
+
+### MCP Client
+
+File:
+
+```text
+client.ipynb
+```
+
+The client connects to the MCP server using:
+
+```python
+from langchain_mcp_adapters.client import MultiServerMCPClient
+```
+
+### Registered Python Tools
+
+The server currently exposes 10 tools:
+
+| No. | Tool | Purpose |
+|---|---|---|
+| 1 | `add_numbers` | Addition |
+| 2 | `subtract_numbers` | Subtraction |
+| 3 | `multiply_numbers` | Multiplication |
+| 4 | `divide_numbers` | Division |
+| 5 | `get_greeting` | Generate greeting |
+| 6 | `get_current_date` | Get current date |
+| 7 | `count_words` | Count words |
+| 8 | `uppercase_text` | Convert text to uppercase |
+| 9 | `reverse_text` | Reverse text |
+| 10 | `celsius_to_fahrenheit` | Temperature conversion |
+
+---
+
+## 9. Future Learning Roadmap
+
+Follow this sequence to understand MCP step by step.
+
+### Stage 1: MCP Fundamentals
+
+- Understand Model Context Protocol.
+- Create an MCP server using FastMCP.
+- Register Python functions using `@mcp.tool()`.
+- Understand Streamable HTTP transport.
+
+### Stage 2: MCP Client
+
+- Connect to an MCP server.
+- Use `MultiServerMCPClient`.
+- Discover available tools.
+- Execute individual tools.
+
+### Stage 3: LangChain Integration
+
+- Install LangChain MCP Adapters.
+- Connect MCP with LangChain.
+- Understand tool discovery and tool execution.
+- Integrate an LLM such as Gemini or Groq.
+
+### Stage 4: AI Agent + MCP
+
+- Create an AI agent.
+- Allow the LLM to select appropriate tools.
+- Execute Python functions through MCP.
+- Return tool results to the LLM.
+- Build an intelligent application.
+
+---
+
+## 10. Three Golden Rules
+
+### Rule 1: Python Environment
+
+Always verify which Python interpreter is running.
+
+Do not rely only on the virtual environment name displayed in Git Bash.
+
+### Rule 2: Dependencies
+
+Always install packages into the intended shared virtual environment.
+
+Use:
+
+```bash
+uv pip install --python /f/genai/.venv/Scripts/python.exe package-name
+```
+
+### Rule 3: Version Compatibility
+
+Check SDK versions before copying code from online tutorials.
+
+Different MCP SDK versions can have different imports and APIs.
+
+---
+
+## 11. Most Important Working Command
+
+For now, continue using this verified command to start your MCP server:
+
+```bash
+/f/genai/.venv/Scripts/python.exe mcp_server.py
+```
+
+Run it from the project directory:
+
+```bash
+cd /f/genai/MCP/Basic-Example-MCP
+```
+
+---
+
+## 12. Final Learning Summary
+
+The key concepts learned while setting up this environment:
+
+- Python virtual environment management.
+- Using `uv` to install dependencies.
+- Understanding Python interpreter paths.
+- MCP SDK version compatibility.
+- Creating an MCP server using FastMCP.
+- Running MCP over Streamable HTTP.
+- Connecting MCP clients to servers.
+- Preparing for LangChain MCP integration.
+
+**Project Environment:** Windows 11 + Python 3.11 + uv + FastMCP + MCP SDK 1.30.0.
+
+**Status:** Working MCP server configuration verified on 20 December 2026.
