@@ -1,215 +1,260 @@
+# MCP Server – Environment & Execution Notes
 
-Here is a reference document covering the environment issue we resolved, the installation commands, and how to run your MCP server.
+**Working Configuration: 20 December 2026**
 
-MCP Server – Environment & Execution Notes
-Working configuration – 20 Dec 2026
-1. Project structure
-Your current setup:
+This document covers the Python environment configuration, MCP SDK installation, FastMCP setup, execution commands, troubleshooting steps, and future learning roadmap.
 
+---
+
+## 1. Project Structure
+
+Current GenAI workspace:
+
+```text
 F:\genai\
 │
-├── .venv\                         <-- Shared virtual environment
+├── .venv\                         # Shared virtual environment
 │
 ├── MCP\
 │   └── Basic-Example-MCP\
-│       ├── mcp_server.py          <-- MCP Server
-│       └── client.ipynb           <-- MCP Client
+│       ├── mcp_server.py          # MCP Server
+│       └── client.ipynb           # MCP Client
 │
 ├── langChain\
 ├── LLM-Calling\
 ├── prompting\
 └── tools\
-Important: You are using one shared virtual environment for multiple GenAI projects.
+```
 
-2. Python environment details
-Component
+**Important:** One shared virtual environment is used for multiple GenAI projects.
 
-Configuration
+Benefits:
+- Avoid creating multiple virtual environments.
+- Reuse installed Python packages.
+- Maintain a common development environment.
 
-Operating system
+Note: Package upgrades in the shared environment can affect other projects.
 
-Windows 11
+---
 
-Terminal
+## 2. Python Environment Details
 
-Git Bash (VS Code)
+| Component | Configuration |
+|---|---|
+| Operating System | Windows 11 |
+| Terminal | Git Bash (VS Code) |
+| Python Version | Python 3.11 |
+| Package Manager | uv |
+| Shared Environment | `F:\genai\.venv` |
+| MCP SDK | 1.30.0 |
+| MCP Framework | FastMCP |
+| Transport | Streamable HTTP |
+| MCP Server Port | 8000 |
 
-Python version
+### Shared Python Interpreter
 
-Python 3.11
+Windows path:
 
-Package manager
+```text
+F:\genai\.venv\Scripts\python.exe
+```
 
-uv
+Git Bash path:
 
-Shared environment
+```text
+/f/genai/.venv/Scripts/python.exe
+```
 
-F:\genai\.venv
+---
 
-MCP SDK
+## 3. MCP Installation Commands
 
-1.30.0
+### Install MCP SDK
 
-MCP framework
+Install MCP into the shared virtual environment:
 
-FastMCP
-
-Transport
-
-Streamable HTTP
-
-3. MCP installation commands
-Install MCP into the parent virtual environment:
-
+```bash
 uv pip install --python /f/genai/.venv/Scripts/python.exe "mcp[cli]<2"
+```
 
-Verify the installed package:
+### Verify installed package
 
+```bash
 uv pip show --python /f/genai/.venv/Scripts/python.exe mcp
+```
 
-Test the FastMCP import:
+Expected package details:
 
+```text
+Name: mcp
+Version: 1.30.0
+```
+
+### Test FastMCP import
+
+```bash
 /f/genai/.venv/Scripts/python.exe -c "from mcp.server.fastmcp import FastMCP; print('FastMCP working!')"
+```
 
-4. Important Python environment issue
-This was the main issue we encountered.
+Expected output:
 
-Your Git Bash terminal showed:
+```text
+FastMCP working!
+```
 
+---
+
+## 4. Important Python Environment Issue
+
+This was the main issue encountered during MCP setup.
+
+The Git Bash terminal displayed:
+
+```text
 (gen-ai)
-But this did not mean it was using the parent environment.
+```
 
-The actual environment variable pointed to:
+However, this did not mean that the intended shared virtual environment was active.
 
+### Actual environment details
+
+The environment variable pointed to:
+
+```text
 /f/genai/gen-ai/.venv
-And which python returned:
+```
 
+The `which python` command returned:
+
+```text
 /c/Users/Murthy/AppData/Local/Microsoft/WindowsApps/python
-This was Windows Store Python, not your shared Python environment.
+```
 
-Lesson: Never rely only on the environment name shown in parentheses.
+This was Windows Store Python, not the intended shared Python interpreter.
 
-Always verify:
+### Important lesson
 
+Never rely only on the environment name displayed in parentheses in Git Bash.
+
+Always verify the actual Python interpreter.
+
+### Environment verification commands
+
+**1. Find Python executable**
+
+```bash
 which python
+```
+
+**2. Check Python interpreter**
+
+```bash
 python -c "import sys; print(sys.executable)"
+```
+
+**3. Check virtual environment**
+
+```bash
 echo $VIRTUAL_ENV
+```
 
-5. How to run your MCP server
-Navigate to your MCP project:
+**4. Verify shared environment directly**
 
+```bash
+/f/genai/.venv/Scripts/python.exe -c "import sys; print(sys.executable)"
+```
+
+Expected:
+
+```text
+F:\genai\.venv\Scripts\python.exe
+```
+
+---
+
+## 5. How to Run the MCP Server
+
+Navigate to the MCP project folder:
+
+```bash
 cd /f/genai/MCP/Basic-Example-MCP
+```
 
-Run using the explicit Python executable:
+Start the MCP server using the explicit Python interpreter:
 
+```bash
 /f/genai/.venv/Scripts/python.exe mcp_server.py
+```
 
-Verified working command
+### Verified working configuration
+
 Expected server output:
 
+```text
 INFO: Started server process
 INFO: Waiting for application startup.
 INFO: Application startup complete.
 INFO: Uvicorn running on http://127.0.0.1:8000
-MCP endpoint:
+```
 
+### MCP Endpoint
+
+```text
 http://127.0.0.1:8000/mcp
-Keep the server terminal open while the client is communicating with it.
+```
 
-6. MCP version compatibility
-This is another important lesson.
+**Important:** Keep the server terminal open while the MCP client is communicating with it.
 
-Initially, we installed MCP 2.4.0.
+Use another VS Code terminal for the client notebook.
 
-Your code uses:
+---
 
+## 6. MCP Version Compatibility
+
+This was another important issue encountered during installation.
+
+Initially, MCP SDK version 2.4.0 was installed.
+
+The existing server code uses:
+
+```python
 from mcp.server.fastmcp import FastMCP
+```
 
-This is the MCP SDK 1.x API.
+This import belongs to the MCP SDK 1.x API.
 
-MCP 2.x introduced breaking API changes, including renaming FastMCP to MCPServer.
+MCP SDK 2.x introduced significant API changes, including changes to the FastMCP interface.
 
-Therefore, we installed:
+To maintain compatibility with the existing code, we installed MCP SDK 1.x:
 
-uv pip install "mcp[cli]<2"
-
-Our working version is:
-
-mcp==1.30.0
-Remember: When following MCP tutorials, check which SDK version the tutorial uses.
-
-7. Common troubleshooting commands
-Keep these commands handy.
-
-Purpose
-
-Command
-
-Find Python
-
-which python
-
-Python executable
-
-python -c "import sys; print(sys.executable)"
-
-Check environment
-
-echo $VIRTUAL_ENV
-
-Check MCP package
-
-uv pip show --python /f/genai/.venv/Scripts/python.exe mcp
-
-Install MCP
-
+```bash
 uv pip install --python /f/genai/.venv/Scripts/python.exe "mcp[cli]<2"
+```
 
-Test FastMCP
+Our working version:
 
-python -c "from mcp.server.fastmcp import FastMCP"
+```text
+mcp==1.30.0
+```
 
-For the last command, use the explicit Python path if the terminal is not correctly activated.
+### Important lesson
 
-8. Current MCP architecture
-client.ipynb
+When following MCP tutorials:
 
-MCP Client – Python Notebook
+1. Check the MCP SDK version.
+2. Check the import statements.
+3. Check whether the tutorial uses FastMCP or a newer API.
+4. Install a compatible SDK version before executing the code.
 
-mcp_server.py
+---
 
-FastMCP Server – Port 8000
+## 7. Common Troubleshooting Commands
 
-10 registered Python tools
+Keep these commands handy for future reference.
 
-Addition, subtraction, multiplication, division, greeting, date, word count, uppercase, reverse text and temperature conversion.
-
-9. Future learning roadmap
-I suggest following this sequence:
-
-
-MCP Server – FastMCP and tool registration.
-
-MCP Client – Connect using Streamable HTTP.
-
-Tool discovery – List all 10 available tools.
-
-Tool execution – Call individual tools from the client.
-
-LangChain MCP Adapters – Integrate MCP with LangChain.
-
-LLM integration – Allow Gemini to select tools.
-
-AI Agent + MCP – Build an intelligent application.
-10. Three golden rules
-Environment: Always verify which Python interpreter is running.
-
-Dependencies: Install packages into the intended virtual environment.
-
-Version compatibility: Check SDK versions before copying code from tutorials.
-
-For now, continue using this working command:
-
-/f/genai/.venv/Scripts/python.exe mcp_server.py
-
-You can save these notes as MCP_Environment_Notes.md inside your F:\genai\MCP folder.
+| Purpose | Command |
+|---|---|
+| Find Python | `which python` |
+| Check Python executable | `python -c "import sys; print(sys.executable)"` |
+| Check environment | `echo $VIRTUAL_ENV` |
+| Check
