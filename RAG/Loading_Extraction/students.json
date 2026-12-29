@@ -1,0 +1,17 @@
+[
+    {
+        "name": "Veera",
+        "age": 30,
+        "course": "Python"
+    },
+    {
+        "name": "Chitti",
+        "age": 25,
+        "course": "AI"
+    },
+    {
+        "name": "Ravi",
+        "age": 28,
+        "course": "DevOps"
+    }
+]
