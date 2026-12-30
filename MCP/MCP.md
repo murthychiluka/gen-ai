@@ -1,558 +1,870 @@
-# Chunking in RAG (Retrieval-Augmented Generation)
+# Model Context Protocol (MCP) – Complete Learning Guide
 
-## 1. What is Chunking?
+## 1. What is MCP?
 
-Chunking is an important step in the RAG (Retrieval-Augmented Generation) ingestion pipeline.
+**MCP (Model Context Protocol)** is an open standard that allows AI applications (LLMs) to communicate with external tools, applications, databases, and services in a standardized way.
 
-**Chunking means splitting a large document into smaller pieces of text so that an LLM can retrieve and understand relevant information efficiently.**
+In simple terms:
+
+MCP acts like a **USB connector for AI applications**. Just as USB provides a standard way to connect different devices to a computer, MCP provides a standard way for AI applications to connect with different external systems.
+
+For example, an AI assistant can use MCP to:
+- Retrieve information from a database.
+- Read and write files.
+- Search GitHub repositories.
+- Interact with AWS services.
+- Query monitoring systems.
+- Access external APIs.
+
+Without MCP, developers often need to build separate integrations for every AI application and external service.
+
+With MCP, applications can use a common communication protocol.
+
+---
+
+## 2. Why do we need MCP?
+
+Consider a scenario where you build an AI-powered DevOps assistant.
+
+You want your assistant to:
+1. Check EC2 instance status.
+2. Retrieve Kubernetes pod information.
+3. Read application logs.
+4. Check GitHub repositories.
+5. Execute approved operational tasks.
+
+Without MCP, you may need to create individual integrations for each system.
+
+MCP standardizes how the AI application discovers and communicates with these capabilities.
+
+### Without MCP
+
+```text
+        AI Application
+              |
+     ---------------------
+     |        |          |
+   AWS API  GitHub API  Database API
+     |        |          |
+   Custom   Custom      Custom
+ Integration Integration Integration
+```
+
+### With MCP
+
+```text
+             AI Application
+              (MCP Host)
+                   |
+          -------------------
+          |        |        |
+       MCP       MCP      MCP
+       Client    Client   Client
+          |        |        |
+       AWS MCP  GitHub MCP Database MCP
+       Server   Server     Server
+          |        |        |
+         AWS    GitHub   Database
+```
+
+The AI application communicates with MCP servers using a standardized protocol.
+
+---
+
+## 3. MCP Architecture – Three Main Components
+
+MCP architecture consists of three primary components:
+
+### 3.1 MCP Host
+
+The Host is the AI application that the user interacts with.
+
+Examples:
+- Claude Desktop
+- VS Code with MCP support
+- Other AI-powered applications
+
+Responsibilities:
+- Provides the user interface.
+- Manages MCP client connections.
+- Coordinates interactions between the LLM and MCP servers.
+- Handles user permissions and security.
+
+### 3.2 MCP Client
+
+The MCP Client is responsible for establishing and maintaining communication with an MCP server.
+
+Responsibilities:
+- Establishes connections.
+- Performs capability negotiation.
+- Sends requests to MCP servers.
+- Receives responses.
+
+An MCP Host can manage multiple MCP clients.
+
+Typically, each client maintains a connection with a particular MCP server.
+
+### 3.3 MCP Server
+
+An MCP Server exposes capabilities to an AI application.
+
+These capabilities can include:
+- Tools
+- Resources
+- Prompts
+
+Examples:
+- GitHub MCP Server
+- Filesystem MCP Server
+- PostgreSQL MCP Server
+- AWS MCP Server
+
+An MCP server can be a local process or a remotely hosted service.
+
+---
+
+## 4. MCP Architecture Diagram
+
+```text
+             USER
+               |
+               v
+        +--------------+
+        |   MCP HOST   |
+        | AI Assistant |
+        +--------------+
+               |
+        +--------------+
+        | MCP CLIENT   |
+        +--------------+
+               |
+         MCP Protocol
+               |
+        +--------------+
+        |  MCP SERVER  |
+        +--------------+
+               |
+       -------------------
+       |        |        |
+       v        v        v
+     Tools   Resources  Prompts
+       |        |        |
+       v        v        v
+     APIs    Database  Templates
+     AWS     Files     Instructions
+     GitHub
+```
+
+---
+
+## 5. Three Important MCP Server Capabilities
+
+MCP servers can expose three important capabilities:
+
+### 5.1 Tools
+
+Tools allow the AI application to perform actions.
+
+Examples:
+- Create an EC2 instance.
+- Restart a Kubernetes deployment.
+- Query a database.
+- Create a GitHub issue.
+- Execute a Python function.
+
+Think of tools as functions that the AI can discover and request to execute.
+
+Example:
+
+```python
+def get_ec2_instances():
+    """
+    Retrieve EC2 instance information.
+    """
+    return [
+        {
+            "instance_id": "i-123456",
+            "state": "running"
+        }
+    ]
+```
+
+The MCP server can expose this functionality as a tool.
+
+### 5.2 Resources
+
+Resources provide contextual information to an AI application.
+
+Examples:
+- Application configuration files.
+- Database records.
+- Kubernetes configuration.
+- Documentation.
+- Log files.
+
+Think of resources as information that the AI can read.
+
+Example resource:
+
+```text
+file:///app/config.yaml
+```
+
+An MCP client can request the contents of this resource from the server.
+
+### 5.3 Prompts
+
+Prompts are reusable prompt templates exposed by an MCP server.
+
+They help standardize common AI workflows.
+
+Examples:
+- Generate a Kubernetes deployment manifest.
+- Analyse application logs.
+- Review Python code.
+- Generate a Terraform configuration.
+
+Example:
+
+```text
+Prompt name: analyse_logs
+
+Arguments:
+- application_name
+- environment
+- log_data
+
+Purpose:
+Analyse application logs and identify
+potential errors and their root causes.
+```
+
+### Tools vs Resources vs Prompts
+
+| Feature | Purpose | Example |
+|---|---|---|
+| Tools | Perform actions | Restart an EC2 instance |
+| Resources | Provide information | Read application logs |
+| Prompts | Provide reusable templates | Analyse application logs |
+
+**Easy way to remember:**
+
+- Tools = Do something.
+- Resources = Read something.
+- Prompts = Guide the AI on what to do.
+
+---
+
+## 6. How does MCP work? (End-to-End Workflow)
+
+Consider the following scenario:
+
+User asks:
+
+"Check the status of my EC2 instances."
+
+The workflow:
+
+1. User sends a request to the AI application.
+2. The LLM determines that AWS information is required.
+3. The MCP Host coordinates with the appropriate MCP Client.
+4. The MCP Client communicates with the AWS MCP Server.
+5. The MCP Server exposes an EC2-related tool.
+6. The MCP Server executes the requested operation using AWS APIs.
+7. AWS returns the EC2 instance information.
+8. The MCP Server sends the result back to the MCP Client.
+9. The LLM interprets the result.
+10. The AI application provides a human-readable response.
+
+Example response:
+
+```text
+EC2 Instance Status:
+
+Instance ID: i-123456
+Instance Type: t3.micro
+State: Running
+Region: us-east-1
+```
+
+**Important:** The LLM does not automatically get access to AWS. The MCP server must have the necessary AWS permissions and credentials.
+
+---
+
+## 7. MCP Communication and Transport
+
+MCP uses JSON-RPC 2.0 as its message format.
+
+JSON-RPC allows clients and servers to exchange structured requests, responses, and notifications.
+
+MCP supports two standard transport mechanisms:
+
+### 7.1 STDIO Transport
+
+STDIO stands for Standard Input and Standard Output.
+
+In this approach:
+- The MCP Host starts the MCP Server as a local subprocess.
+- The client sends messages through standard input.
+- The server sends responses through standard output.
+
+Example:
+
+```text
+AI Application
+      |
+      | stdin / stdout
+      |
+MCP Server Process
+      |
+Local Files / APIs
+```
+
+Common use cases:
+- Local development.
+- Filesystem MCP servers.
+- Local database integrations.
+- Developer tools.
+
+### 7.2 Streamable HTTP Transport
+
+Streamable HTTP is used when an MCP server is accessed over HTTP.
+
+Example:
+
+```text
+AI Application
+      |
+      | HTTP
+      |
+MCP Server
+      |
+      v
+Remote APIs / Database
+```
+
+Common use cases:
+- Remote MCP servers.
+- Cloud-hosted applications.
+- Centralized enterprise integrations.
+- Services accessed by multiple clients.
+
+Streamable HTTP supports standard HTTP communication and optional streaming of server messages.
+
+**Note:** The older HTTP+SSE transport is deprecated in favour of Streamable HTTP.
+
+---
+
+## 8. MCP Lifecycle
+
+MCP follows a lifecycle to establish communication between the client and server.
+
+### Step 1: Initialization
+
+The client connects to the server and exchanges protocol information.
+
+Both sides negotiate the supported protocol version and capabilities.
+
+### Step 2: Capability Negotiation
+
+The client and server communicate which features they support.
+
+For example:
+
+```text
+MCP Server capabilities:
+- Tools
+- Resources
+- Prompts
+
+MCP Client capabilities:
+- Sampling
+- Roots
+- Elicitation
+```
+
+These are examples of capabilities, not mandatory features.
+
+### Step 3: Normal Operation
+
+After initialization, the client can:
+- Discover available tools.
+- Call tools.
+- Read resources.
+- Retrieve prompts.
+
+### Step 4: Shutdown
+
+The connection is closed when the communication is no longer required.
+
+---
+
+## 9. Other Important MCP Concepts
+
+Apart from Tools, Resources and Prompts, there are additional MCP concepts worth understanding.
+
+### 9.1 Sampling
+
+Sampling allows an MCP server to request the MCP client to perform an LLM interaction.
+
+For example:
+
+An MCP server retrieves application logs and asks the client to use its LLM to summarize the errors.
+
+The server does not need to directly manage its own LLM connection.
+
+### 9.2 Roots
+
+Roots allow an MCP client to communicate filesystem boundaries or working locations that an MCP server may use as context.
+
+For example:
+
+```text
+Allowed project directory:
+
+/projects/myapp
+```
+
+Roots are informational boundaries, not a complete security mechanism. The server must still enforce filesystem access restrictions.
+
+### 9.3 Elicitation
+
+Elicitation allows an MCP server to request additional information from the user through the client.
+
+Example:
+
+The user asks:
+
+"Create an EC2 instance."
+
+The server needs additional information:
+
+```text
+Which instance type do you want?
+
+1. t3.micro
+2. t3.small
+3. t3.medium
+```
+
+The client can collect the user's response before continuing.
+
+### 9.4 Notifications
+
+Notifications allow clients and servers to communicate events without requiring a normal request-response exchange.
+
+Example:
+- A server notifies the client that its available tools have changed.
+
+---
+
+## 10. MCP vs Traditional API Integration
+
+| Feature | Traditional API | MCP |
+|---|---|---|
+| Purpose | Application communication | AI application integration |
+| Communication | HTTP, REST, etc. | JSON-RPC over supported transports |
+| Tool discovery | Usually custom | Standardized capability discovery |
+| AI integration | Requires additional integration | Designed for AI application workflows |
+| Standardization | Depends on API design | Common protocol |
+| Reusability | API-specific integration | MCP-compatible clients and servers |
+
+**Important:** MCP does not replace REST APIs.
+
+MCP servers can internally communicate with REST APIs, databases, cloud services and other systems.
+
+MCP provides a standardized interface for AI applications to use those capabilities.
+
+---
+
+## 11. MCP vs Function Calling
+
+These two concepts are related but different.
+
+### Function Calling
+
+Function calling allows an LLM to request the execution of a function exposed by an application.
+
+Example:
+
+```python
+get_weather(city="Hyderabad")
+```
+
+The application executes the function and returns the result to the LLM.
+
+### MCP
+
+MCP standardizes how AI applications discover and communicate with external capabilities.
+
+An MCP server can expose multiple tools that an MCP client can discover and invoke.
+
+| Function Calling | MCP |
+|---|---|
+| LLM requests function execution | Standardized client-server protocol |
+| Functions are usually application-defined | Tools can be exposed by MCP servers |
+| Integration is often application-specific | Reusable across MCP-compatible clients |
+| Does not define a complete external integration protocol | Defines communication and capability conventions |
+
+**Remember:** Function calling is a mechanism for requesting actions. MCP is a protocol for connecting AI applications to external capabilities.
+
+---
+
+## 12. Practical Example: Building an MCP Server Using Python
+
+Let's understand how to create a simple MCP server.
+
+### Step 1: Install MCP Python SDK
+
+```bash
+pip install "mcp[cli]"
+```
+
+### Step 2: Create server.py
+
+```python
+from mcp.server.fastmcp import FastMCP
+
+# Create MCP server
+mcp = FastMCP("DevOps-Server")
+
+# Create a tool
+@mcp.tool()
+def get_server_status(server_name: str) -> str:
+    """
+    Retrieve server status.
+    """
+    return f"Server {server_name} is running"
+
+# Create another tool
+@mcp.tool()
+def restart_server(server_name: str) -> str:
+    """
+    Restart a server.
+    """
+    return f"Server {server_name} restart requested"
+
+# Start MCP server
+if __name__ == "__main__":
+    mcp.run(transport="stdio")
+```
+
+### Step 3: Understand the code
+
+| Code | Explanation |
+|---|---|
+| FastMCP | Provides a convenient way to create MCP servers |
+| @mcp.tool() | Exposes a Python function as an MCP tool |
+| get_server_status() | Retrieves server status |
+| restart_server() | Exposes a restart operation |
+| mcp.run() | Starts the MCP server |
+
+### Step 4: Expected tools
+
+The MCP server exposes two tools:
+
+```text
+DevOps-Server
+
+Available Tools:
+
+1. get_server_status
+   Input: server_name
+
+2. restart_server
+   Input: server_name
+```
+
+An MCP-compatible client can discover these tools and request their execution.
+
+**Note:** This is a learning example. The functions return simulated responses; they do not actually interact with infrastructure.
+
+---
+
+## 13. MCP in DevOps – Real-World Use Cases
+
+MCP is particularly useful for building AI-powered DevOps assistants.
+
+### AWS MCP Server
+
+Possible operations:
+- List EC2 instances.
+- Retrieve S3 bucket information.
+- Check CloudWatch metrics.
+- Retrieve AWS resource information.
+
+### Kubernetes MCP Server
+
+Possible operations:
+- List pods.
+- Check deployment status.
+- Retrieve pod logs.
+- Inspect Kubernetes events.
+- Scale deployments, subject to permissions.
+
+### GitHub MCP Server
+
+Possible operations:
+- Search repositories.
+- Read source code.
+- Create issues.
+- Review pull requests.
+- Retrieve commit information.
+
+### Terraform MCP Integration
+
+Possible operations:
+- Read Terraform configuration.
+- Inspect infrastructure information.
+- Assist with infrastructure troubleshooting.
+- Support approved infrastructure workflows.
+
+### Monitoring MCP Integration
+
+Possible operations:
+- Retrieve Prometheus metrics.
+- Query Grafana information.
+- Analyse application logs.
+- Investigate alerts.
+
+### Example: AI-Powered DevOps Assistant
+
+```text
+              USER
+                |
+                v
+        AI DEVOPS ASSISTANT
+                |
+                v
+            MCP HOST
+                |
+        -------------------
+        |        |        |
+        v        v        v
+      AWS     K8s      GitHub
+      MCP     MCP       MCP
+      Server  Server    Server
+        |        |        |
+        v        v        v
+      AWS     EKS       GitHub
+```
+
+User asks:
+
+"Check why my application is not accessible."
+
+The AI assistant can:
+1. Check the Kubernetes deployment.
+2. Retrieve pod status.
+3. Read application logs.
+4. Check service configuration.
+5. Review relevant GitHub changes.
+6. Summarize the potential root cause.
+
+---
+
+## 14. MCP Security Best Practices
+
+Security is extremely important when connecting AI applications to infrastructure.
+
+### Important security practices
+
+1. **Authentication:** Authenticate clients and servers appropriately.
+
+2. **Authorization:** Give MCP servers only the permissions they require.
+
+3. **Least Privilege:** Avoid granting unrestricted AWS, Kubernetes or database access.
+
+4. **Human Approval:** Require approval before performing destructive operations.
+
+5. **Input Validation:** Validate arguments before executing tools.
+
+6. **Credential Management:** Store credentials securely using appropriate secret-management solutions.
+
+7. **Audit Logging:** Maintain logs of tool calls and important operations.
+
+8. **Network Security:** Protect remote MCP servers using appropriate authentication, TLS and network controls.
+
+9. **Tool Restrictions:** Expose only the tools that are required.
+
+10. **Untrusted Content:** Treat tool outputs and external content as untrusted input. Do not blindly follow instructions found inside retrieved data.
 
 ### Example
 
-Suppose we have a 100-page PDF containing information about AWS, Kubernetes, Docker, and Terraform.
+Suppose the user asks:
 
-If a user asks:
+"Delete all EC2 instances."
 
-"What is the difference between Kubernetes Deployment and StatefulSet?"
+A secure MCP implementation should not blindly execute this operation.
 
-Instead of sending the entire 100-page document to the LLM, we split the document into smaller pieces called chunks.
-
-```text
-Original Document (100 Pages)
-           |
-           v
-        Chunking
-           |
-     +-----+-----+
-     |     |     |
-     v     v     v
-  Chunk1 Chunk2 Chunk3
-     |     |     |
-     v     v     v
-  Chunk4 Chunk5 Chunk6
-           |
-           v
-    Generate Embeddings
-           |
-           v
-      Vector Database
-```
-
-When the user asks a question, the retrieval pipeline searches for relevant chunks instead of searching the entire document.
+It should:
+- Validate the request.
+- Check permissions.
+- Identify the affected instances.
+- Require appropriate confirmation.
+- Execute only an authorized operation.
+- Record the action in audit logs.
 
 ---
 
-## 2. Why Do We Need Chunking?
+## 15. MCP Interview Questions and Answers
 
-Without chunking:
+### Q1. What is MCP?
 
-- Large documents consume more tokens.
-- Relevant information becomes difficult to identify.
-- Processing costs may increase.
-- Documents might exceed the LLM context window.
-- Retrieval may become less efficient.
+MCP stands for Model Context Protocol. It is an open standard that allows AI applications to communicate with external tools, databases and services using a standardized protocol.
 
-With chunking:
+### Q2. Why was MCP introduced?
 
-- Documents are divided into manageable pieces.
-- Relevant information can be retrieved independently.
-- Embedding generation becomes manageable.
-- Only relevant context needs to be passed to the LLM.
+To reduce the need for custom integrations between AI applications and external systems and provide a reusable, standardized integration mechanism.
+
+### Q3. What are the three main components of MCP architecture?
+
+1. MCP Host
+2. MCP Client
+3. MCP Server
+
+### Q4. What is the responsibility of an MCP Host?
+
+The Host is the AI application that manages MCP clients and coordinates interactions between the LLM, user and external capabilities.
+
+### Q5. What is an MCP Client?
+
+It is the component that establishes communication with an MCP server and handles requests and responses.
+
+### Q6. What is an MCP Server?
+
+It is a service that exposes tools, resources and prompts to MCP clients.
+
+### Q7. What are the three main server capabilities?
+
+- Tools
+- Resources
+- Prompts
+
+### Q8. What is the difference between Tools and Resources?
+
+Tools perform actions, whereas Resources provide information or contextual data.
+
+### Q9. What is the purpose of Prompts?
+
+Prompts provide reusable templates that help standardize AI interactions and workflows.
+
+### Q10. Which communication format does MCP use?
+
+MCP uses JSON-RPC 2.0 for structured communication.
+
+### Q11. What are the two standard MCP transports?
+
+- STDIO
+- Streamable HTTP
+
+### Q12. What is STDIO transport?
+
+It allows a locally running MCP server to communicate with an MCP client through standard input and output.
+
+### Q13. What is Streamable HTTP?
+
+It allows MCP clients and remote MCP servers to communicate over HTTP, with support for streaming.
+
+### Q14. Can one MCP Host connect to multiple MCP Servers?
+
+Yes. An MCP Host can manage multiple MCP clients, with each client typically maintaining a connection to an MCP server.
+
+### Q15. Does MCP replace REST APIs?
+
+No. MCP can use REST APIs internally. It provides a standardized interface through which AI applications can access external capabilities.
+
+### Q16. What is the difference between MCP and function calling?
+
+Function calling allows an LLM to request execution of functions. MCP provides a standardized protocol for discovering and communicating with external capabilities.
+
+### Q17. What is MCP Sampling?
+
+Sampling allows an MCP server to request an LLM interaction through the MCP client.
+
+### Q18. What is MCP Elicitation?
+
+Elicitation allows an MCP server to request additional information from the user through the client.
+
+### Q19. What are MCP Roots?
+
+Roots communicate filesystem boundaries or working locations that provide context for an MCP server.
+
+### Q20. How can MCP help in DevOps?
+
+MCP can connect AI assistants to AWS, Kubernetes, GitHub, databases and monitoring systems, enabling AI-assisted infrastructure management and troubleshooting.
+
+### Q21. Can MCP servers be written in Python?
+
+Yes. The official MCP Python SDK provides functionality for implementing MCP clients and servers.
+
+### Q22. Is MCP limited to a particular LLM?
+
+No. MCP is designed to be model-independent. Any compatible AI application can implement the protocol.
+
+### Q23. Does MCP automatically provide security?
+
+No. Authentication, authorization, permission management, input validation and user approval must be implemented appropriately.
+
+### Q24. What happens during MCP initialization?
+
+The client and server exchange initialization information, negotiate the protocol version and communicate supported capabilities.
+
+### Q25. Can an MCP server expose multiple tools?
+
+Yes. An MCP server can expose multiple tools, resources and prompts.
 
 ---
 
-## 3. Different Types of Chunking Methods
+## 16. Important MCP Terminology – Quick Revision
 
-### 3.1 Fixed-Size Chunking
-
-This is the simplest chunking method.
-
-We split documents based on a predefined number of characters or tokens.
-
-Example:
-
-Suppose a document contains 1,000 words.
-
-Configuration:
-
-- Chunk size = 200 words.
-- Overlap = 20 words.
-
-```text
-Document: 1000 Words
-
-Chunk 1: Words 1-200
-Chunk 2: Words 181-380
-Chunk 3: Words 361-560
-Chunk 4: Words 541-740
-Chunk 5: Words 721-920
-Chunk 6: Words 901-1000
-```
-
-Notice that 20 words are repeated between consecutive chunks.
-
-This is called chunk overlap.
-
-**Advantages:**
-- Easy to implement.
-- Fast processing.
-- Predictable chunk sizes.
-
-**Disadvantages:**
-- Can split sentences or paragraphs.
-- May lose contextual meaning.
-
-**Use case:** Simple documents and initial RAG experiments.
-
-### 3.2 Recursive Character Text Splitting
-
-This is one of the commonly used approaches in LangChain.
-
-Instead of splitting text blindly, it tries different separators in a particular order.
-
-Example:
-
-```text
-1. Paragraph separator (\n\n)
-2. Line separator (\n)
-3. Space (" ")
-4. Character
-```
-
-It first tries to split by paragraphs.
-
-If a paragraph is too large, it tries line breaks, then spaces, and finally individual characters.
-
-Example:
-
-```text
-Original Document
-       |
-       v
-Split by paragraphs
-       |
-       v
-Are chunks within size limit?
-       |
-   +---+---+
-   |       |
-  Yes      No
-   |       |
-   v       v
- Keep   Split by lines
-             |
-             v
-         Split by words
-```
-
-**Advantages:**
-- Tries to preserve semantic structure.
-- Reduces unnecessary sentence splitting.
-- Useful for general-purpose documents.
-
-**Disadvantages:**
-- Does not guarantee perfect semantic boundaries.
-- Uses separators rather than actual understanding of meaning.
-
-**Use case:** PDFs, text documents, and general-purpose RAG applications.
-
-### 3.3 Semantic Chunking
-
-Semantic chunking splits documents based on the meaning of the content rather than a fixed number of characters.
-
-It uses embeddings to understand semantic similarity between sentences.
-
-Example:
-
-```text
-Sentence 1: Kubernetes is a container orchestration platform.
-
-Sentence 2: Kubernetes manages container deployment.
-
-Sentence 3: Terraform is an Infrastructure as Code tool.
-
-Sentence 4: Terraform provisions AWS resources.
-```
-
-Sentences 1 and 2 are related.
-
-Sentences 3 and 4 are related.
-
-Therefore, semantic chunking may create:
-
-```text
-Chunk 1:
-Kubernetes is a container orchestration platform.
-Kubernetes manages container deployment.
-
-Chunk 2:
-Terraform is an Infrastructure as Code tool.
-Terraform provisions AWS resources.
-```
-
-**Advantages:**
-- Preserves related information.
-- Can improve retrieval quality.
-- Useful for documents with varying topic boundaries.
-
-**Disadvantages:**
-- Requires embedding calculations.
-- More computationally expensive.
-- Requires threshold tuning.
-
-**Use case:** Complex documents where topic changes are important.
-
-### 3.4 Sentence-Based Chunking
-
-Documents are split based on sentence boundaries.
-
-Example:
-
-```text
-Chunk 1:
-Sentence 1
-Sentence 2
-Sentence 3
-
-Chunk 2:
-Sentence 4
-Sentence 5
-Sentence 6
-```
-
-It tries to avoid breaking sentences in the middle.
-
-**Advantages:**
-- Preserves complete sentences.
-- Easy to understand.
-- Useful for sentence-oriented content.
-
-**Disadvantages:**
-- Chunks may become too large or too small.
-- Does not necessarily preserve the overall topic.
-
-**Use case:** Articles, blogs, and conversational content.
-
-### 3.5 Document Structure-Based Chunking
-
-This method uses the existing document structure.
-
-Example:
-
-```text
-Chapter 1: Introduction
-    Section 1.1: What is AWS?
-    Section 1.2: AWS Services
-
-Chapter 2: Kubernetes
-    Section 2.1: Pods
-    Section 2.2: Deployments
-```
-
-We create chunks based on headings and sections.
-
-Example:
-
-```text
-Chunk 1:
-Chapter 1 - Introduction
-Section 1.1 - What is AWS?
-
-Chunk 2:
-Chapter 1 - Introduction
-Section 1.2 - AWS Services
-
-Chunk 3:
-Chapter 2 - Kubernetes
-Section 2.1 - Pods
-```
-
-**Advantages:**
-- Preserves document hierarchy.
-- Maintains topic context.
-- Useful for technical documentation and books.
-
-**Disadvantages:**
-- Requires well-structured source documents.
-- Complex documents may need special parsing.
-
-**Use case:** PDFs, Markdown, HTML, technical manuals, and books.
-
-### 3.6 Agentic Chunking
-
-This is an advanced approach.
-
-An LLM or agent analyzes the document and decides how to divide it into meaningful chunks.
-
-Instead of relying only on predefined separators, the model considers the content and its relationships.
-
-```text
-Document
-   |
-   v
-LLM analyzes content
-   |
-   v
-Identifies topics and sections
-   |
-   v
-Creates meaningful chunks
-   |
-   v
-Stores chunks for retrieval
-```
-
-**Advantages:**
-- Can preserve complex context.
-- Can handle irregular document structures.
-- Uses intelligent content analysis.
-
-**Disadvantages:**
-- More expensive.
-- Slower than simple chunking.
-- Results can vary depending on the model and prompts.
-
-**Use case:** Complex knowledge bases and advanced RAG applications.
-
----
-
-## 4. Comparison of Chunking Methods
-
-| Method | Splitting Approach | Complexity |
-|---|---|---|
-| Fixed-size | Fixed characters/tokens | Low |
-| Recursive | Separators and hierarchy | Low–Medium |
-| Semantic | Meaning and embeddings | High |
-| Sentence-based | Sentence boundaries | Low |
-| Structure-based | Headings and sections | Medium |
-| Agentic | LLM-driven decisions | High |
-
----
-
-## 5. What is Chunk Size?
-
-Chunk size defines how much text goes into each chunk.
-
-Example:
-
-```python
-chunk_size = 500
-chunk_overlap = 50
-```
-
-This means:
-
-- Each chunk aims to contain 500 characters when using a character-based splitter.
-- Approximately 50 characters overlap with the previous chunk.
-
-**Important:** Chunk size can be measured in characters or tokens depending on the splitter configuration. Characters and tokens are not the same.
-
-### What happens if chunk size is too small?
-
-- Context may be lost.
-- Related information may be separated.
-- Retrieval may return incomplete answers.
-
-### What happens if chunk size is too large?
-
-- More irrelevant information may be retrieved.
-- More tokens are passed to the LLM.
-- Retrieval precision may decrease.
-
----
-
-## 6. What is Chunk Overlap?
-
-Chunk overlap means repeating a small portion of text between consecutive chunks.
-
-Why do we need it?
-
-Imagine splitting this paragraph:
-
-```text
-Kubernetes is a container orchestration platform.
-It manages containers across multiple nodes.
-It provides scaling and self-healing capabilities.
-```
-
-Without overlap:
-
-```text
-Chunk 1:
-Kubernetes is a container orchestration platform.
-
-Chunk 2:
-It manages containers across multiple nodes.
-It provides scaling and self-healing capabilities.
-```
-
-With overlap, some text from the previous chunk is retained in the next chunk.
-
-This helps preserve context when an important explanation crosses a chunk boundary.
-
-However, too much overlap increases storage and retrieval duplication.
-
----
-
-## 7. Practical LangChain Example
-
-Let's implement recursive character chunking using LangChain.
-
-### Installation
-
-```bash
-uv pip install langchain-text-splitters
-```
-
-### Python Code
-
-```python
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-
-text = """
-Kubernetes is a container orchestration platform.
-It manages containers across multiple nodes.
-
-Terraform is an Infrastructure as Code tool.
-It helps provision AWS infrastructure.
-"""
-
-text_splitter = RecursiveCharacterTextSplitter(
-    chunk_size=100,
-    chunk_overlap=20,
-    separators=["\n\n", "\n", " ", ""]
-)
-
-chunks = text_splitter.split_text(text)
-
-for i, chunk in enumerate(chunks):
-    print(f"Chunk {i+1}:")
-    print(chunk)
-    print("----------------")
-```
-
-### Understanding the Code
-
-| Parameter | Meaning |
+| Term | Meaning |
 |---|---|
-| chunk_size | Maximum target chunk size |
-| chunk_overlap | Amount of repeated text |
-| separators | Order of preferred splitting boundaries |
-| split_text() | Splits input text into chunks |
-
-Note: The RecursiveCharacterTextSplitter uses character-based sizing by default. A token-based length function can also be configured.
-
----
-
-## 8. Where Does Chunking Happen in RAG?
-
-Chunking happens during the ingestion pipeline.
-
-### Ingestion Pipeline
-
-```text
-Document (PDF / DOCX / TXT)
-             |
-             v
-       Document Loader
-             |
-             v
-        Text Extraction
-             |
-             v
-          Chunking
-             |
-             v
-       Generate Embeddings
-             |
-             v
-       Vector Database
-```
-
-### Retrieval Pipeline
-
-```text
-        User Question
-             |
-             v
-       Generate Query
-         Embedding
-             |
-             v
-      Similarity Search
-             |
-             v
-      Retrieve Relevant
-           Chunks
-             |
-             v
-      Pass Context to LLM
-             |
-             v
-        Generate Answer
-```
-
-Remember:
-
-- Document Loader extracts content.
-- Chunking divides content into smaller pieces.
-- Embedding converts chunks into numerical vectors.
-- Vector Database stores vectors and associated text.
-- Retrieval finds relevant chunks.
+| MCP | Model Context Protocol |
+| Host | AI application |
+| Client | Connects to MCP server |
+| Server | Exposes external capabilities |
+| Tools | Actions/functions |
+| Resources | Contextual information |
+| Prompts | Reusable prompt templates |
+| JSON-RPC | Message format |
+| STDIO | Local process communication |
+| Streamable HTTP | Remote HTTP communication |
+| Sampling | Server requests LLM interaction through client |
+| Roots | Filesystem boundaries/context |
+| Elicitation | Requests additional user information |
+| Notifications | Event-based messages |
 
 ---
 
-## 9. Interview Questions
+## 17. Official MCP Learning Resources
 
-### Q1. What is chunking in RAG?
-
-Chunking is the process of dividing large documents into smaller text segments to improve retrieval efficiency and provide relevant context to the LLM.
-
-### Q2. Why do we need chunking?
-
-To reduce the amount of text processed during retrieval, improve relevance, and manage context-window limitations.
-
-### Q3. What is the difference between fixed and semantic chunking?
-
-Fixed chunking splits based on predefined sizes, whereas semantic chunking uses meaning and semantic similarity to determine boundaries.
-
-### Q4. What is recursive character splitting?
-
-It attempts to split text using a hierarchy of separators such as paragraphs, lines, spaces, and characters.
-
-### Q5. What is chunk overlap?
-
-It is the repeated text shared between consecutive chunks to reduce loss of context at boundaries.
-
-### Q6. Which chunking method is best?
-
-There is no universally best method. Recursive splitting is a good starting point for general documents, while semantic and structure-based chunking can be useful for more complex knowledge bases.
-
-### Q7. Does chunking happen before or after embedding?
-
-Chunking happens before embedding generation in the standard RAG ingestion pipeline.
-
-### Q8. Does each chunk get its own embedding?
-
-Typically, yes. Each chunk is converted into an embedding vector and stored with its associated text and metadata.
+- MCP Official Website: https://modelcontextprotocol.io/
+- MCP Documentation: https://modelcontextprotocol.io/docs/getting-started/intro
+- MCP Architecture: https://modelcontextprotocol.io/docs/learn/architecture
+- MCP Specification: https://modelcontextprotocol.io/specification/
+- MCP Python SDK: https://github.com/modelcontextprotocol/python-sdk
+- MCP Servers Repository: https://github.com/modelcontextprotocol/servers
 
 ---
 
-## 10. Key Takeaways
+## 18. Final Takeaways
 
-- Chunking is part of the RAG ingestion pipeline.
-- It divides large documents into smaller pieces.
-- Fixed-size chunking is simple and predictable.
-- Recursive chunking tries to preserve text structure.
-- Semantic chunking considers meaning.
-- Sentence-based chunking respects sentence boundaries.
-- Structure-based chunking follows headings and sections.
-- Agentic chunking uses an LLM to make splitting decisions.
-- Chunk size and overlap influence retrieval quality.
+Remember these important points:
 
-### My Learning Recommendation
+1. MCP stands for Model Context Protocol.
+2. MCP is an open standard for connecting AI applications with external systems.
+3. MCP architecture consists of Host, Client and Server.
+4. MCP servers expose Tools, Resources and Prompts.
+5. Tools are used to perform actions.
+6. Resources provide contextual information.
+7. Prompts provide reusable templates.
+8. MCP uses JSON-RPC 2.0.
+9. STDIO and Streamable HTTP are the standard transports.
+10. MCP does not replace REST APIs.
+11. MCP is model-independent.
+12. Security and permission management are essential when using MCP in production.
 
-Start with `RecursiveCharacterTextSplitter` in LangChain.
+**One-line interview answer:**
 
-Once you understand how chunk size and overlap affect retrieval, experiment with semantic chunking and compare the results using actual RAG questions.
-
-**Remember: Good chunking leads to better retrieval, and better retrieval helps the LLM generate more accurate answers.**
+"MCP is an open standard that enables AI applications to connect with external tools, data sources and services through a standardized client-server architecture, making integrations reusable, consistent and easier to manage."
